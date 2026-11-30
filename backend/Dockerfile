@@ -1,11 +1,8 @@
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM gradle:8.11-jdk21-alpine AS build
 WORKDIR /app
-COPY gradlew .
-COPY gradle ./gradle
 COPY build.gradle.kts .
-RUN chmod +x gradlew && ./gradlew dependencies --no-daemon || true
 COPY src ./src
-RUN ./gradlew bootJar --no-daemon
+RUN gradle bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
