@@ -46,3 +46,13 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ steps.meta.outputs.image_name }}:latest
             ${{ env.REGISTRY }}/${{ steps.meta.outputs.image_name }}:${{ github.sha }}
+
+  deploy:
+    runs-on: self-hosted
+    needs: build-and-push
+    steps:
+      - name: Pull latest image and restart inspector-api
+        run: |
+          cd /srv/docker/inspector-componentes
+          docker compose pull api
+          docker compose up -d
