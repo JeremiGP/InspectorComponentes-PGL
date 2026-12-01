@@ -53,132 +53,136 @@ fun ComponentesRemotosScreen(
 
     val opcionesCategoria = stringArrayResource(id = R.array.categorias_componentes)
 
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text(
-            text = stringResource(id = R.string.remoto_crear_titulo),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+        item {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(id = R.string.remoto_crear_titulo),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedTextField(
-            value = nombre,
-            onValueChange = { nombre = it },
-            label = { Text(stringResource(id = R.string.remoto_nombre_hint)) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it },
+                    label = { Text(stringResource(id = R.string.remoto_nombre_hint)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
 
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = !expanded }
-        ) {
-            OutlinedTextField(
-                value = categoria,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(id = R.string.remoto_categoria_hint)) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                modifier = Modifier
-                    .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
-                    .fillMaxWidth()
-            )
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                opcionesCategoria.forEach { seleccion ->
-                    DropdownMenuItem(
-                        text = { Text(seleccion) },
-                        onClick = {
-                            categoria = seleccion
-                            expanded = false
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded }
+                ) {
+                    OutlinedTextField(
+                        value = categoria,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(id = R.string.remoto_categoria_hint)) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                        modifier = Modifier
+                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        opcionesCategoria.forEach { seleccion ->
+                            DropdownMenuItem(
+                                text = { Text(seleccion) },
+                                onClick = {
+                                    categoria = seleccion
+                                    expanded = false
+                                }
+                            )
                         }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = fabricante,
+                    onValueChange = { fabricante = it },
+                    label = { Text(stringResource(id = R.string.remoto_fabricante_hint)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = notas,
+                    onValueChange = { notas = it },
+                    label = { Text(stringResource(id = R.string.remoto_notas_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = {
+                        if (nombre.isNotBlank() && categoria.isNotBlank()) {
+                            viewModel.crearComponente(
+                                CrearComponenteRequest(
+                                    nombre = nombre.trim(),
+                                    categoria = categoria.trim(),
+                                    fabricante = fabricante.trim().ifBlank { null },
+                                    notas = notas.trim().ifBlank { null }
+                                )
+                            )
+                            nombre = ""
+                            categoria = ""
+                            fabricante = ""
+                            notas = ""
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !uiState.isLoading
+                ) {
+                    Text(text = stringResource(id = R.string.remoto_btn_crear))
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (uiState.mensajeEstado != null) {
+                    Text(
+                        text = uiState.mensajeEstado!!,
+                        color = MaterialTheme.colorScheme.primary
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                if (uiState.error != null) {
+                    Text(
+                        text = uiState.error!!,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                if (uiState.isLoading) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    Text(
+                        text = stringResource(id = R.string.remoto_lista_titulo),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedTextField(
-            value = fabricante,
-            onValueChange = { fabricante = it },
-            label = { Text(stringResource(id = R.string.remoto_fabricante_hint)) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = notas,
-            onValueChange = { notas = it },
-            label = { Text(stringResource(id = R.string.remoto_notas_hint)) },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 2
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Button(
-            onClick = {
-                if (nombre.isNotBlank() && categoria.isNotBlank()) {
-                    viewModel.crearComponente(
-                        CrearComponenteRequest(
-                            nombre = nombre.trim(),
-                            categoria = categoria.trim(),
-                            fabricante = fabricante.trim().ifBlank { null },
-                            notas = notas.trim().ifBlank { null }
-                        )
-                    )
-                    nombre = ""
-                    categoria = ""
-                    fabricante = ""
-                    notas = ""
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !uiState.isLoading
-        ) {
-            Text(text = stringResource(id = R.string.remoto_btn_crear))
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (uiState.mensajeEstado != null) {
-            Text(
-                text = uiState.mensajeEstado!!,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        if (uiState.error != null) {
-            Text(
-                text = uiState.error!!,
-                color = MaterialTheme.colorScheme.error
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        if (uiState.isLoading) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else {
-            Text(
-                text = stringResource(id = R.string.remoto_lista_titulo),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            LazyColumn {
-                items(uiState.componentes) { componente ->
-                    ComponenteRemotoItem(componente = componente)
-                }
+        if (!uiState.isLoading) {
+            items(uiState.componentes) { componente ->
+                ComponenteRemotoItem(componente = componente)
             }
         }
     }
