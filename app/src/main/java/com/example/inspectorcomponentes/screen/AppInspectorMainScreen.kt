@@ -35,13 +35,15 @@ import com.example.inspectorcomponentes.R
 import com.example.inspectorcomponentes.screen.navigation.Ruta
 import com.example.inspectorcomponentes.viewmodel.ComponenteViewModel
 import com.example.inspectorcomponentes.viewmodel.DetalleComponenteViewModel
-
+import com.example.inspectorcomponentes.viewmodel.ComponenteRemotoViewModel
+import com.example.inspectorcomponentes.screen.ComponentesRemotosScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppInspectorMainScreen(
     viewModel: ComponenteViewModel,
-    detalleViewModel: DetalleComponenteViewModel
+    detalleViewModel: DetalleComponenteViewModel,
+    remotoViewModel: ComponenteRemotoViewModel
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -163,7 +165,7 @@ fun AppInspectorMainScreen(
                 )
             }
             composable(Ruta.Escaner.route) {
-                EscanerScreen()
+                ComponentesRemotosScreen(viewModel = remotoViewModel)
             }
             composable(Ruta.Ajustes.route) {
                 AjustesScreen(viewModel = viewModel)

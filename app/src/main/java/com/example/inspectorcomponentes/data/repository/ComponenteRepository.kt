@@ -2,6 +2,9 @@ package com.example.inspectorcomponentes.data.repository
 
 import com.example.inspectorcomponentes.data.local.dao.ComponenteDao
 import com.example.inspectorcomponentes.data.local.entity.ComponenteEntity
+import com.example.inspectorcomponentes.data.model.ComponenteDto
+import com.example.inspectorcomponentes.data.model.CrearComponenteRequest
+import com.example.inspectorcomponentes.data.remote.ApiClient
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -28,5 +31,17 @@ class ComponenteRepository(private val componenteDao: ComponenteDao) {
 
     suspend fun eliminar(componente: ComponenteEntity) {
         componenteDao.eliminar(componente)
+    }
+
+    suspend fun listarComponentes(): Result<List<ComponenteDto>> {
+        return runCatching {
+            ApiClient.componenteApi.obtenerComponentes()
+        }
+    }
+
+    suspend fun crearComponente(request: CrearComponenteRequest): Result<ComponenteDto> {
+        return runCatching {
+            ApiClient.componenteApi.crearComponente(request)
+        }
     }
 }
