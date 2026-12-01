@@ -68,4 +68,29 @@
     <string name="btn_cargar_ejemplos">Cargar componentes SMD de ejemplo</string>
     <string name="ajustes_info">Herramientas de depuración del Inspector de Componentes SMD.</string>
 
+    <!-- Pantalla Componentes Remotos (Escáner) -->
+    <string name="remoto_crear_titulo">Crear Componente en Servidor</string>
+    <string name="remoto_nombre_hint">Nombre</string>
+    <string name="remoto_categoria_hint">Categoría</string>
+    <string name="remoto_fabricante_hint">Fabricante (opcional)</string>
+    <string name="remoto_notas_hint">Notas (opcional)</string>
+    <string name="remoto_btn_crear">Crear Componente</string>
+    <string name="remoto_lista_titulo">Lista de Componentes Remotos</string>
+    <string name="remoto_item_id">ID: %1$d</string>
+    <string name="remoto_item_nombre">Nombre: %1$s</string>
+    <string name="remoto_item_categoria">Categoría: %1$s</string>
+    <string name="remoto_item_estado">Estado: %1$s</string>
+
+    <string-array name="categorias_componentes">
+        <item>Resistor</item>
+        <item>Capacitor</item>
+        <item>Inductor</item>
+        <item>Diodo</item>
+        <item>Transistor</item>
+        <item>Circuito Integrado (IC)</item>
+        <item>Conector</item>
+        <item>Módulo</item>
+        <item>Otro</item>
+    </string-array>
+
 </resources>

@@ -1,0 +1,80 @@
+# CONTEXTO TÉCNICO Y LOG DE PROMPTS (AI CONTEXT)
+
+Este documento es la fuente de la verdad del proyecto "InspectorComponentes". Contiene el estado actual de la arquitectura, la estructura exacta de paquetes, las reglas inquebrantables impuestas por la rúbrica académica y el historial cronológico de los prompts (órdenes) que han dado forma a la app.
+
+**CUALQUIER IA O AGENTE QUE MODIFIQUE ESTE PROYECTO DEBE LEER Y ACATAR ESTE DOCUMENTO PRIMERO.**
+
+---
+
+## 1. ESTADO ACTUAL Y ARQUITECTURA DEL PROYECTO
+- **Aplicación:** Inspector de Componentes Electrónicos / SMD.
+- **Paquete Base:** `com.example.inspectorcomponentes`
+- **Arquitectura:** MVVM (Model-View-ViewModel) estricto con Unidirectional Data Flow (UDF).
+- **Inyección de Dependencias:** MANUAL. Todo se instancia globalmente en `InspectorApplication` (usando `by lazy`) y se inyecta en los ViewModels a través de implementaciones propias de `ViewModelProvider.Factory`.
+- **UI:** Jetpack Compose (Material 3).
+- **Navegación:** `androidx.navigation:navigation-compose`. Tipada mediante una `sealed class Ruta` con gestión de `BackStack` en un `BottomNavigationBar`.
+- **Persistencia Local:** Room (v2.8.5) + KSP.
+- **Conectividad Remota:** Retrofit (2.11.0) + Gson.
+
+---
+
+## 2. ESTRUCTURA DE PAQUETES (Mapa del Proyecto)
+El proyecto está estrictamente organizado por capas:
+
+*   **`/` (Raíz del paquete base)**
+    *   `InspectorApplication.kt`: Clase Application. Inicializa `AppDatabase` y `ComponenteRepository` como Singletons globales.
+    *   `MainActivity.kt`: Entry point de la UI. Instancia los ViewModels mediante sus Factories y arranca `AppInspectorMainScreen`.
+
+*   **`/data/` (Capa de Datos)**
+    *   `/local/`: Base de datos. Contiene `AppDatabase` (Room), `ComponenteDao` (Flow/Suspend CRUD) y `ComponenteEntity` (Tabla local).
+    *   `/remote/`: Red. Contiene `ApiClient` (Instancia de Retrofit configurada para `http://100.94.23.90/api/`) y `ComponenteApiService` (Endpoints GET/POST).
+    *   `/model/`: DTOs para la red (`ComponenteDto`, `CrearComponenteRequest`).
+    *   `/repository/`: `ComponenteRepository`. Única fuente de verdad. Combina llamadas a Room (`componenteDao`) y llamadas a red (`ApiClient`) envolviendo estas últimas en `runCatching -> Result`.
+
+*   **`/viewmodel/` (Capa de Lógica de Presentación)**
+    *   Contiene los ViewModels (`ComponenteViewModel`, `DetalleComponenteViewModel`, `ComponenteRemotoViewModel`).
+    *   Contiene sus respectivas Factories (`...Factory`).
+    *   `/state/`: Contiene las clases de estado de la UI (StateFlows) manejadas mediante Sealed Classes/Data Classes (ej. `DetalleUiState`, `ComponenteRemotoUiState`).
+
+*   **`/screen/` (Capa de Interfaz de Usuario - Compose)**
+    *   `AppInspectorMainScreen.kt`: Contenedor principal. Aloja el `Scaffold`, el `TopAppBar`, el `BottomBar` y el `NavHost`.
+    *   `/navigation/Ruta.kt`: Sealed class con los destinos.
+    *   Pantallas específicas: `InicioScreen`, `CatalogoScreen`, `FormularioComponenteScreen`, `DetalleComponenteScreen`, `ComponentesRemotosScreen` (sustituye al Escáner), `AjustesScreen`.
+
+---
+
+## 3. REGLAS ESTRICTAS (DURA RESTRICCIÓN PARA LA IA)
+1. **NO usar Hilt, Dagger, ni Koin:** La inyección DEBE seguir siendo manual mediante Factories para demostrar el conocimiento del ciclo de vida.
+2. **CERO STRINGS HARDCODEADOS:** Ninguna cadena de texto visible para el usuario puede escribirse en los archivos `.kt`. Todo debe ir a `res/values/strings.xml` y ser invocado con `stringResource()`.
+3. **EVENT HOISTING OBLIGATORIO:** Las pantallas secundarias (ej. Formularios, Detalles) NO pueden recibir el `navController`. Deben recibir lambdas (`() -> Unit`) para notificar a `AppInspectorMainScreen` (quien sí tiene el controlador).
+4. **NO llamar a BD desde la UI:** Todo acceso a Room o Retrofit debe ocurrir a través de funciones `suspend` llamadas dentro del `viewModelScope.launch` en el ViewModel correspondiente.
+
+---
+
+## 4. HISTORIAL DE ÓRDENES Y PROMPTS (Changelog y Evolución)
+
+### FASE 1: Inicialización y Rúbrica Base (Local)
+*   **Prompt Original:** "Actúa como desarrollador Android senior especialista en Kotlin y Jetpack Compose. Vamos a construir paso a paso el MVP de mi proyecto de clase ("Inspector de Componentes Electrónicos / SMD") siguiendo ESTRICTAMENTE el documento adjunto ("Compendio Técnico y Arquitectura MVP - PGL"). REGLAS OBLIGATORIAS (NO SALTARSE NINGUNA): Usa ÚNICAMENTE la teoría, librerías, versiones y patrones definidos en el documento adjunto: Arquitectura MVVM con Flujo Unidireccional de Datos (UI -> ViewModel -> Repository -> Room DAO). Persistencia local con Room ORM (v2.8.5) y KSP: 1 @Entity (ComponenteEntity), 1 @Dao con CRUD completo (@Query retornando Flow<List<ComponenteEntity>>, @Query suspend obtenerPorId, @Insert, @Update, @Delete), AppDatabase Singleton con @Volatile y synchronized, y ComponenteRepository. Gestión de ciclo de vida: clase InspectorApplication : Application() con inicialización perezosa (by lazy) registrada en AndroidManifest.xml, y clases que implementen ViewModelProvider.Factory para instanciar los ViewModels. PROHIBIDO instanciar el ViewModel o la BD dentro de setContent/Composables y PROHIBIDO llamar al DAO desde la UI. Navegación con Navigation Compose: rutas tipadas mediante sealed class Ruta, Scaffold con TopAppBar y NavigationBar (BottomBar) con gestión correcta del BackStack (popUpTo con saveState, launchSingleTop, restoreState), y navegación Maestro-Detalle pasando componenteId: Int como argumento tipado, aplicando Event Hoisting (lambdas en las pantallas hijas, sin pasar navController). Interfaz Compose Material 3 fiel a los mockups de inspección electrónica: usa LazyColumn, Card, OutlinedTextField, Checkbox, Text e iconos estándar básicos de Material (Icons.Default.* sin dependencias extra). CERO cadenas de texto hardcoded en los archivos .kt: externaliza ABSOLUTAMENTE TODOS los textos visibles en res/values/strings.xml y consúmelos con stringResource(). QUÉ NO DEBES HACER TODAVÍA: NO implementes cámara en vivo (CameraX), permisos en tiempo de ejecución, reconocimiento OCR (ML Kit), control de linterna/macro, llamadas a API REST (Retrofit) ni inyección con Hilt."
+*   **Resultado:** Se generaron la entidad local, el DAO, la AppDatabase, el Repositorio, las primeras pantallas (Inicio, Catálogo, Formulario, Detalle) y el contenedor principal, cumpliendo con la separación base de MVVM de forma local.
+
+### FASE 2: Refactorización y Corrección de Bugs
+*   **Prompt Original 1 (Refactor):** "Reestructure todo de nuevo poraue habias metido todas las cartpetas dentro del UI , y eso no es asi , ademas no entiendo porque AppInspectorMainScreen tiene 13 fallos , corriguelos , ademas de comprobr que ahora este todo bien"
+*   **Prompt Original 2 (Backstack):** "Dentro de la App una vez empiezas a navegar por las diferentes landigs no puedes volver a inicio por ninugn medio , intenta correguilo."
+*   **Prompt Original 3 (Auditoría Rúbrica):** "Te dejo aqui el PDF con la rubrica y todos los detalles que tiene que haber seguido la actividad , todavia con teoria flatante como habiamos quedado revisa todo , y dime si cumple con todo lo del documento... Procede a limpiar los strings."
+*   **Resultado:** Reubicación de archivos a la estructura raíz correcta (`screen/`, `viewmodel/`, `data/`). Arreglo del BottomNavigationBar y del botón 'Atrás' en el TopAppBar usando `popUpTo(navController.graph.findStartDestination().id)`. Auditoría total de strings extrayendo todos los textos sueltos en UI hacia `strings.xml`.
+
+### FASE 3: Integración Backend (Capa de Red Data)
+*   **Prompt Original:** "Trabaja exclusivamente sobre el proyecto Android actual ("InspectorComponentes", paquete base com.example.inspectorcomponentes, arquitectura MVVM + Jetpack Compose). No inventes rutas, nombres de paquetes ni dependencias que no existan o no sean necesarias. Contexto real del proyecto: Paquete base en app/src/main/java/com/example/inspectorcomponentes/: ya existen data/, screen/, ui.theme/, viewmodel/, InspectorApplication.kt y MainActivity.kt. Backend ya desplegado y funcionando en http://100.94.23.90/api/componentes. JSON devuelto por GET y POST: { "id": 1, "nombre": "...", "categoria": "...", "fabricante": "...", "estado": "ACTIVO", "notas": "...", "creadoEn": "..." }. Haz exactamente estos cambios paso a paso, con precisión y sin tocar pantallas ni lógica ajena: 1. En app/src/main/AndroidManifest.xml: Añade <uses-permission android:name="android.permission.INTERNET" /> antes de <application. Añade android:usesCleartextTraffic="true". 2. En app/build.gradle.kts: Mantén todas las dependencias actuales y añade solo Retrofit + Gson converter + corrutinas de Android. 3. En app/src/main/java/com/example/inspectorcomponentes/data/: Crea model/ComponenteDto.kt con ComponenteDto y CrearComponenteRequest. Crea remote/ComponenteApiService.kt con @GET y @POST. Crea remote/ApiClient.kt con BASE_URL = "http://100.94.23.90/api/" exponiendo componenteApi. Crea repository/ComponenteRepository.kt con listarComponentes(): Result<List<ComponenteDto>> y crearComponente(...) : Result<ComponenteDto> usando runCatching."
+*   **Resultado:** Setup exitoso de conectividad remota sin romper el entorno local de Room, ampliando el repositorio existente.
+
+### FASE 4: Integración Backend (Capa de Red UI Remota)
+*   **Prompt Original:** "Trabaja exclusivamente sobre el proyecto Android actual... Haz exactamente estos pasos con precisión: 1. Revisa cómo se instancia ComponenteRepository en el proyecto actual para no romper ninguna pantalla ni ViewModel actual. 2. Crea en viewmodel/: ComponenteRemotoUiState (isLoading, componentes, error, mensajeEstado) y ComponenteRemotoViewModel con StateFlow<ComponenteRemotoUiState>, cargarComponentes() y crearComponente(...) usando viewModelScope.launch y ComponenteRepository. Incluye su ViewModelProvider.Factory. 3. Crea en screen/ComponentesRemotosScreen.kt una pantalla composable conectada a ComponenteRemotoViewModel que muestre carga, errores, formulario simple para crear un componente y la lista de ComponenteDto obtenida del servidor. 4. Conecta ComponentesRemotosScreen de forma segura y accesible."
+*   **Resultado:** Se creó todo el flujo de presentación remota. La pestaña antigua de "Escáner" muestra ahora el panel de lectura/escritura hacia la API en la nube (MVP Híbrido).
+
+### FASE 5: Refinamiento UI Remota (Dropdown Categorías)
+*   **Prompt Original:** "en la seccion del Escaner quiero que en el apartado de cateergias se habra un desplegable para que no puedas escribir ahi todo lo que tu qioeras y el usuario solo pueda elegir en las categorias existentes de los compoenntes electronicos"
+*   **Resultado:** Reemplazo del text field libre por un `ExposedDropdownMenuBox` nativo de Material 3 en `ComponentesRemotosScreen`, impidiendo la inyección de errores tipográficos en los POST hacia el servidor y usando un `string-array`.
+
+### FASE 6: Ampliación de Formulario Remoto (Campos Opcionales)
+*   **Prompt Original:** "Haz exactamente estos dos cambios con precisión: 1. En app/src/main/java/com/example/inspectorcomponentes/screen/ComponentesRemotosScreen.kt: Añade dos campos de texto opcionales en el formulario de crear componente: Fabricante (fabricante) y Notas (notas), además de los campos obligatorios Nombre y Categoría. Al pulsar Crear Componente, envía CrearComponenteRequest con nombre.trim(), categoria.trim(), fabricante = fabricante.trim().ifBlank { null } y notas = notas.trim().ifBlank { null }, y limpia los cuatro campos al lanzar la creación si eran válidos. Mantén el resto de la pantalla funcionando igual. 2. En el fichero de registro de prompts del proyecto: Añade este prompt al registro. Analiza y reordena toda la lista de prompts de forma cronológica/lógica por fases... numerándolos y resumiendo brevemente el objetivo."
+*   **Resultado:** Inserción de los campos `fabricante` y `notas` (con tooltips opcionales externalizados) y envío del DTO adaptado. Generación de este mismo historial completo con el literal exacto de todos los prompts.

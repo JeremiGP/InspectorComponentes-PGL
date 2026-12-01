@@ -12,6 +12,9 @@ import com.example.inspectorcomponentes.viewmodel.ComponenteViewModelFactory
 import com.example.inspectorcomponentes.viewmodel.DetalleComponenteViewModel
 import com.example.inspectorcomponentes.viewmodel.DetalleComponenteViewModelFactory
 
+import com.example.inspectorcomponentes.viewmodel.ComponenteRemotoViewModel
+import com.example.inspectorcomponentes.viewmodel.ComponenteRemotoViewModelFactory
+
 class MainActivity : ComponentActivity() {
 
     private val viewModel: ComponenteViewModel by viewModels {
@@ -22,6 +25,10 @@ class MainActivity : ComponentActivity() {
         DetalleComponenteViewModelFactory((application as InspectorApplication).repository)
     }
 
+    private val remotoViewModel: ComponenteRemotoViewModel by viewModels {
+        ComponenteRemotoViewModelFactory((application as InspectorApplication).repository)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -29,7 +36,8 @@ class MainActivity : ComponentActivity() {
             InspectorComponentesTheme {
                 AppInspectorMainScreen(
                     viewModel = viewModel,
-                    detalleViewModel = detalleViewModel
+                    detalleViewModel = detalleViewModel,
+                    remotoViewModel = remotoViewModel
                 )
             }
         }
